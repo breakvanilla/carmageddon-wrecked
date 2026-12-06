@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
-# Builds the Mac and Windows packages in local/dist/ from a fresh dethrace checkout with patches/*.patch applied.
+# Builds the Mac and Windows packages in dist/ of the build folder from a fresh dethrace checkout with
+# patches/*.patch applied. The build folder is CARMA_BUILD_DIR, an absolute path, or build/ in the repository.
 # Usage: tools/make_mod.sh. For every HD texture, not only the skies, first run tools/hires_textures.py on
-# local/native/CARMA/DATA and local/native/CARSPLAT/DATA.
+# native/CARMA/DATA and native/CARSPLAT/DATA in the build folder.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-work="$root/local/mod-build"
+build="${CARMA_BUILD_DIR:-$root/build}"
+work="$build/mod-build"
 src="$work/src"
 deps="$work/deps"
-dist="$root/local/dist"
+dist="$build/dist"
 dethrace_rev="166dd93"
 sdl_version="2.32.10"
 sdl_src_sha256="5f5993c530f084535c65a6879e9b26ad441169b3e25d789d83287040a9ca5165"
@@ -102,7 +104,7 @@ printf '// The mod'"'"'s sounds, loaded after the game'"'"'s own DATA/SOUND/SOUN
 # keyed smoke upscale, so that one comes from HIRES/keyed where an earlier run has already softened it.
 mkdir -p "$mod/HIRES"
 for game in CARMA CARSPLAT; do
-    hires="$root/local/native/$game/DATA/HIRES"
+    hires="$build/native/$game/DATA/HIRES"
     find "$hires" -maxdepth 1 -name '*.png' ! -name 'carmamod_*' ! -name 'flm[0-9]*' -exec cp -n {} "$mod/HIRES/" \;
     if [[ -d "$hires/keyed" ]]; then
         find "$hires/keyed" -maxdepth 1 -name 'smoke-*.png' -exec cp {} "$mod/HIRES/" \;

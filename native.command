@@ -2,9 +2,11 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-bin="$root/local/ports/dethrace/build/dethrace"
+# The build folder: CARMA_BUILD_DIR, an absolute path, or build/ in the repository
+build="${CARMA_BUILD_DIR:-$root/build}"
+bin="$build/ports/dethrace/build/dethrace"
 
-if [[ ! -x "$bin" || ! -d "$root/local/native/CARMA" ]]; then
+if [[ ! -x "$bin" || ! -d "$build/native/CARMA" ]]; then
     echo "Native build missing. Run ./setup-native.sh first." >&2
     exit 1
 fi
@@ -16,8 +18,8 @@ if [[ -z "$game" ]]; then
     read -r -p "Choose: " game
 fi
 case "$game" in
-    1 | carma) dir="$root/local/native/CARMA" ;;
-    2 | splat) dir="$root/local/native/CARSPLAT" ;;
+    1 | carma) dir="$build/native/CARMA" ;;
+    2 | splat) dir="$build/native/CARSPLAT" ;;
     *) echo "Unknown choice: $game" >&2; exit 1 ;;
 esac
 shift || true

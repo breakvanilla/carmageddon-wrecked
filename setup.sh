@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# Unpacks the game zip (GAME_ZIP, default local/carmageddon.zip) into local/carmaged/ for setup-native.sh.
+# Unpacks the game zip (GAME_ZIP, default carmageddon.zip in the build folder) into the build folder's carmaged/
+# for setup-native.sh. The build folder is CARMA_BUILD_DIR, an absolute path, or build/ in the repository.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-game_zip="${GAME_ZIP:-$root/local/carmageddon.zip}"
-dest="$root/local/carmaged"
+build="${CARMA_BUILD_DIR:-$root/build}"
+game_zip="${GAME_ZIP:-$build/carmageddon.zip}"
+dest="$build/carmaged"
 
 if [[ -e "$dest" ]]; then
     echo "$dest already exists; remove it to re-extract." >&2
@@ -15,7 +17,8 @@ if [[ ! -f "$game_zip" ]]; then
     exit 1
 fi
 
-tmp="$(mktemp -d "$root/local/.extract.XXXXXX")"
+mkdir -p "$build"
+tmp="$(mktemp -d "$build/.extract.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 
 unzip -q "$game_zip" -d "$tmp"

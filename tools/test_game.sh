@@ -1,17 +1,19 @@
 #!/usr/bin/env bash
 # Runs the local build hidden, from a test script (commands: src/harness/testmode.c in dethrace-harness.patch).
 # Usage: tools/test_game.sh SCRIPT [carma|splat] [dethrace options]
+# The local build is in CARMA_BUILD_DIR, an absolute path, or build/ in the repository.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-bin="$root/local/ports/dethrace/build/dethrace"
+build="${CARMA_BUILD_DIR:-$root/build}"
+bin="$build/ports/dethrace/build/dethrace"
 script="${1:?usage: test_game.sh SCRIPT [carma|splat] [dethrace options]}"
 game="${2:-carma}"
 shift $(( $# >= 2 ? 2 : 1 ))
 
 case "$game" in
-    carma) dir="$root/local/native/CARMA" ;;
-    splat) dir="$root/local/native/CARSPLAT" ;;
+    carma) dir="$build/native/CARMA" ;;
+    splat) dir="$build/native/CARSPLAT" ;;
     *) echo "Unknown game: $game" >&2; exit 1 ;;
 esac
 name="$(basename "$script" .txt)"

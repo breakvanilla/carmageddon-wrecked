@@ -60,7 +60,9 @@ The patches apply to dethrace `166dd93`: the two dethrace patches in its folder,
 
 ## Build the packages
 
-`tools/make_mod.sh` builds both zips into `local/dist/`, from a fresh dethrace checkout in `local/mod-build/`. It needs `brew install cmake mingw-w64`, the local build below, and the HD textures: run `.venv/bin/python tools/hires_textures.py` on `local/native/CARMA/DATA` and `local/native/CARSPLAT/DATA` first.
+The scripts keep everything they make in a build folder: `build/` in the repository, or the absolute path in `CARMA_BUILD_DIR`. Paths below are inside it.
+
+`tools/make_mod.sh` builds both zips into `dist/`, from a fresh dethrace checkout in `mod-build/`. It needs `brew install cmake mingw-w64`, the local build below, and the HD textures: run `.venv/bin/python tools/hires_textures.py` on `native/CARMA/DATA` and `native/CARSPLAT/DATA` first.
 
 The mod's files go in a `wrecked-carmageddon` folder next to the game's `DATA`, and the patched engine finds them itself, so no game file is edited:
 
@@ -130,11 +132,11 @@ Developer tools (the test mode, `CARMA_RACE`, `CARMA_TEST_SILENT` and the T musi
 The local build is for working on the mod on a Mac. It uses a DOS install of the Max Pack that keeps some data on its CD images: a `Carmaged` folder with `CARMA`, `CARSPLAT` and the CD images in `cd`.
 
 1. `brew install sdl2 cmake vorbis-tools bchunk`
-2. Zip that folder to `local/carmageddon.zip` (or set `GAME_ZIP`) and run `./setup.sh`, which unpacks it into `local/carmaged/`. Once step 3 has built `local/native/`, `local/carmaged/` can be deleted.
-3. Run `./setup-native.sh`. It builds dethrace in `local/ports/dethrace` with `CARMA_DEV` on, and builds `local/native/CARMA` and `local/native/CARSPLAT` with the CD data, the music as `MUSIC/TrackNN.ogg`, and the mod's sounds and textures. It makes the HD skies if Upscayl is installed, and creates `local/Carmageddon.app` and `local/Carmageddon Splat Pack.app`.
+2. Zip that folder to `carmageddon.zip` in the build folder (or set `GAME_ZIP`) and run `./setup.sh`, which unpacks it into `carmaged/`. Once step 3 has built `native/`, `carmaged/` can be deleted.
+3. Run `./setup-native.sh`. It builds dethrace in `ports/dethrace` with `CARMA_DEV` on, and builds `native/CARMA` and `native/CARSPLAT` with the CD data, the music as `MUSIC/TrackNN.ogg`, and the mod's sounds and textures. It makes the HD skies if Upscayl is installed, and creates `Carmageddon.app` and `Carmageddon Splat Pack.app`.
 4. Run `./native.command`, or `./native.command carma` or `splat`. Further arguments go to dethrace, for example `--window`.
 
-`native.command` unlocks every race, car and upgrade; `CARMA_UNLOCK_ALL=0` plays from rank 99. If the repository is in `~/Downloads`, `~/Documents` or `~/Desktop`, the two apps need Full Disk Access.
+`native.command` unlocks every race, car and upgrade; `CARMA_UNLOCK_ALL=0` plays from rank 99. If the repository or the build folder is in `~/Downloads`, `~/Documents` or `~/Desktop`, the two apps need Full Disk Access.
 
 In the local game folders `tools/set_keys.py` moves driving to the arrow keys. The packages keep the game's keys and add only G, F and N.
 

@@ -1,18 +1,20 @@
 #!/usr/bin/env bash
+# Sets up the local build in the build folder: CARMA_BUILD_DIR, an absolute path, or build/ in the repository.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 dethrace_rev="166dd93"
-src="$root/local/ports/dethrace"
+build="${CARMA_BUILD_DIR:-$root/build}"
+src="$build/ports/dethrace"
 bin="$src/build/dethrace"
-native="$root/local/native"
+native="$build/native"
 work="$native/cd"
 
 for tool in cmake oggenc bchunk; do
     command -v "$tool" >/dev/null || { echo "Missing $tool. Run: brew install sdl2 cmake vorbis-tools bchunk" >&2; exit 1; }
 done
-if [[ ! -d "$native/CARMA" || ! -d "$native/CARSPLAT" ]] && [[ ! -d "$root/local/carmaged/cd" ]]; then
-    echo "Game files missing in $root/local/carmaged. Run ./setup.sh first." >&2
+if [[ ! -d "$native/CARMA" || ! -d "$native/CARSPLAT" ]] && [[ ! -d "$build/carmaged/cd" ]]; then
+    echo "Game files missing in $build/carmaged. Run ./setup.sh first." >&2
     exit 1
 fi
 
@@ -46,11 +48,11 @@ build_game() {
         return
     fi
     mkdir -p "$work/$tag"
-    (cd "$work/$tag" && bchunk -w "$root/local/carmaged/cd/$cd_name.BIN" "$root/local/carmaged/cd/$cd_name.CUE" track >/dev/null)
+    (cd "$work/$tag" && bchunk -w "$build/carmaged/cd/$cd_name.BIN" "$build/carmaged/cd/$cd_name.CUE" track >/dev/null)
     mkdir "$work/$tag/iso"
     bsdtar -xf "$work/$tag/track01.iso" -C "$work/$tag/iso"
 
-    cp -cR "$root/local/carmaged/$game" "$dest"
+    cp -cR "$build/carmaged/$game" "$dest"
     rsync -a --ignore-existing "$work/$tag/iso/DATA/" "$dest/DATA/"
     chmod -R u+w "$dest"
     rm -f "$dest/DATA/PATHS.TXT"
@@ -98,7 +100,7 @@ fi
 # Full Disk Access is tied to the app's signature, so an existing app is left alone and the apps only call native.command
 make_app() {
     local name=$1 game=$2 choice=$3
-    local app="$root/local/$name.app"
+    local app="$build/$name.app"
     if [[ -d "$app" ]]; then
         return
     fi
@@ -118,6 +120,7 @@ make_app() {
 EOF
     cat > "$app/Contents/MacOS/launch" <<EOF
 #!/bin/sh
+export CARMA_BUILD_DIR="$build"
 exec "$root/native.command" $choice "\$@"
 EOF
     chmod +x "$app/Contents/MacOS/launch"
