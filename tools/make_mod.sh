@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Builds the Mac and Windows packages in dist/ of the build folder from a fresh dethrace checkout with
-# patches/*.patch applied. The build folder is CARMA_BUILD_DIR, an absolute path, or build/ in the repository.
+# patches/*.patch applied. The build folder is CARMA_BUILD_DIR (relative to the current folder) or build/ in the repository.
 # Usage: tools/make_mod.sh. For every HD texture, not only the skies, first run tools/hires_textures.py on
 # native/CARMA/DATA and native/CARSPLAT/DATA in the build folder.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 build="${CARMA_BUILD_DIR:-$root/build}"
+[[ "$build" == /* ]] || build="$PWD/$build"
 work="$build/mod-build"
 src="$work/src"
 deps="$work/deps"
