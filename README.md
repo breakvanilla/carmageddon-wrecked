@@ -60,7 +60,7 @@ The patches apply to dethrace `166dd93`: the two dethrace patches in its folder,
 
 ## Build the packages
 
-The scripts keep everything they make in a build folder: `build/` in the repository, or the absolute path in `CARMA_BUILD_DIR`. Paths below are inside it.
+The scripts keep everything they make in a build folder: `build/` in the repository, or the folder in `CARMA_BUILD_DIR`. `dist/`, `mod-build/`, `native/`, `ports/`, `carmaged/`, `carmageddon.zip` and the two apps below are inside it; `.venv/`, `tools/` and the other scripts stay in the repository.
 
 `tools/make_mod.sh` builds both zips into `dist/`, from a fresh dethrace checkout in `mod-build/`. It needs `brew install cmake mingw-w64`, the local build below, and the HD textures: run `.venv/bin/python tools/hires_textures.py` on `native/CARMA/DATA` and `native/CARSPLAT/DATA` first.
 
