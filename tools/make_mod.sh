@@ -12,6 +12,7 @@ work="$build/mod-build"
 src="$work/src"
 deps="$work/deps"
 dist="$build/dist"
+version="1.0.2"
 dethrace_rev="166dd93"
 sdl_version="2.32.10"
 sdl_src_sha256="5f5993c530f084535c65a6879e9b26ad441169b3e25d789d83287040a9ca5165"
@@ -147,7 +148,7 @@ cat > "$app/Contents/Info.plist" <<EOF
     <key>CFBundleIdentifier</key><string>io.github.breakvanilla.wrecked-carmageddon</string>
     <key>CFBundleIconFile</key><string>dethrace.icns</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>1.0.2</string>
+    <key>CFBundleShortVersionString</key><string>$version</string>
     <key>CFBundleVersion</key><string>3</string>
     <key>LSMinimumSystemVersion</key><string>11.0</string>
     <key>LSApplicationCategoryType</key><string>public.app-category.racing-games</string>
@@ -166,7 +167,7 @@ cp -R "$mod" "$win/"
 
 rm -rf "$dist"
 mkdir -p "$dist"
-(cd "$mac" && zip -qry "$dist/$name-mac.zip" "Wrecked Carmageddon.app" "$name")
-(cd "$win" && zip -qr "$dist/$name-windows.zip" "Wrecked Carmageddon.exe" SDL2.dll "$name")
+(cd "$mac" && zip -qry "$dist/$name-$version-mac.zip" "Wrecked Carmageddon.app" "$name")
+(cd "$win" && zip -qr "$dist/$name-$version-windows.zip" "Wrecked Carmageddon.exe" SDL2.dll "$name")
 rm -rf "$stage"
 ls -l "$dist"
