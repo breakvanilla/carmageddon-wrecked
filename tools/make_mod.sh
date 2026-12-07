@@ -5,7 +5,7 @@
 # native/CARMA/DATA and native/CARSPLAT/DATA in the build folder.
 set -euo pipefail
 
-root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+root="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 build="${CARMA_BUILD_DIR:-$root/build}"
 [[ "$build" == /* ]] || build="$PWD/$build"
 work="$build/mod-build"

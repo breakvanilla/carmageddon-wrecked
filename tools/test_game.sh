@@ -4,7 +4,7 @@
 # The local build is in CARMA_BUILD_DIR (relative to the current folder) or build/ in the repository.
 set -euo pipefail
 
-root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+root="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 build="${CARMA_BUILD_DIR:-$root/build}"
 [[ "$build" == /* ]] || build="$PWD/$build"
 bin="$build/ports/dethrace/build/dethrace"
@@ -25,7 +25,7 @@ log="$out/run.log"
 
 set +e
 CARMA_MINIGUN_LOG="${CARMA_MINIGUN_LOG:-1}" CARMA_DEFORM_CHECK="${CARMA_DEFORM_CHECK:-1}" "$bin" --opengl --physics-per-frame --fps=120 --dir "$dir" -hires -nosound \
-    --test-script="$(cd "$(dirname "$script")" && pwd)/$(basename "$script")" --test-output="$out" "$@" >"$log" 2>&1
+    --test-script="$(CDPATH='' cd -- "$(dirname -- "$script")" && pwd)/$(basename "$script")" --test-output="$out" "$@" >"$log" 2>&1
 status=$?
 set -e
 

@@ -3,7 +3,7 @@
 # for setup-native.sh. The build folder is CARMA_BUILD_DIR (relative to the current folder) or build/ in the repository.
 set -euo pipefail
 
-root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+root="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 build="${CARMA_BUILD_DIR:-$root/build}"
 [[ "$build" == /* ]] || build="$PWD/$build"
 game_zip="${GAME_ZIP:-$build/carmageddon.zip}"
