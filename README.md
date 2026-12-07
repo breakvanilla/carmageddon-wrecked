@@ -25,7 +25,7 @@ Wrecked Carmageddon runs Carmageddon and the Carmageddon Splat Pack on modern Wi
 
 Gameplay videos with the mod, no commentary: [city](https://youtu.be/NMI3kjMPtiE), [countryside](https://youtu.be/j5IL_x2jJIw), [snow](https://youtu.be/f8QFr3FzumY), [desert](https://youtu.be/V5kI3wSsw0E), [underground](https://youtu.be/03czFuH0KXU).
 
-Website: [breakvanilla.com](https://breakvanilla.com/). Videos: [youtube.com/@BreakVanilla](https://www.youtube.com/@BreakVanilla).
+Website: [breakvanilla.com/mods/wrecked-carmageddon](https://breakvanilla.com/mods/wrecked-carmageddon/). Videos: [youtube.com/@BreakVanilla](https://www.youtube.com/@BreakVanilla).
 
 ## Install
 

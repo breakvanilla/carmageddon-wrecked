@@ -1,5 +1,5 @@
 WRECKED CARMAGEDDON
-by breakVanilla (https://breakvanilla.com, https://github.com/breakvanilla, youtube.com/@BreakVanilla)
+by breakVanilla (https://breakvanilla.com/mods/wrecked-carmageddon/, youtube.com/@BreakVanilla)
 
 Wrecked Carmageddon runs Carmageddon and the Carmageddon Splat Pack on modern Windows and macOS, with a roof minigun, a rocket launcher, destruction, water and new graphics. It is built on dethrace, an open-source remake of the Carmageddon engine.
 
