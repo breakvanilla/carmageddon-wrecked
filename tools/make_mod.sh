@@ -12,7 +12,7 @@ work="$build/mod-build"
 src="$work/src"
 deps="$work/deps"
 dist="$build/dist"
-version="1.0.2"
+version="1.0.3"
 dethrace_rev="166dd93"
 sdl_version="2.32.10"
 sdl_src_sha256="5f5993c530f084535c65a6879e9b26ad441169b3e25d789d83287040a9ca5165"
@@ -149,7 +149,7 @@ cat > "$app/Contents/Info.plist" <<EOF
     <key>CFBundleIconFile</key><string>dethrace.icns</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>$version</string>
-    <key>CFBundleVersion</key><string>3</string>
+    <key>CFBundleVersion</key><string>4</string>
     <key>LSMinimumSystemVersion</key><string>11.0</string>
     <key>LSApplicationCategoryType</key><string>public.app-category.racing-games</string>
     <key>NSHighResolutionCapable</key><true/>
