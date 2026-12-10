@@ -157,10 +157,10 @@ index 4689479..3d7bc9f 100644
  extern br_scalar gMin_world_y;
 diff --git a/src/DETHRACE/common/carmatest.c b/src/DETHRACE/common/carmatest.c
 new file mode 100644
-index 0000000..76b23de
+index 0000000..354857c
 --- /dev/null
 +++ b/src/DETHRACE/common/carmatest.c
-@@ -0,0 +1,89 @@
+@@ -0,0 +1,121 @@
 +// Game state for the harness's scripted test mode (src/harness/testmode.c); CARMA_DEV builds only
 +#ifdef CARMA_DEV
 +
@@ -174,6 +174,7 @@ index 0000000..76b23de
 +#include "graphics.h"
 +#include "globvrkm.h"
 +#include "minigun.h"
++#include "raycast.h"
 +#include "rocket.h"
 +#include "spark.h"
 +#include "water.h"
@@ -232,6 +233,37 @@ index 0000000..76b23de
 +void Carma_TestBlastCar(void) {
 +    if (gProgram_state.racing && gProgram_state.current_car.car_master_actor != NULL) {
 +        RocketTestExplosion(&gProgram_state.current_car.car_master_actor->t.t.translate.t);
++    }
++}
++
++// Rocket explosions in rows ahead of the starting grid, so every run hits the same places, for measuring what craters cost
++void Carma_TestCraters(int pCount) {
++    br_matrix34 grid;
++    br_vector3 offset;
++    br_vector3 p;
++    br_scalar above, below;
++    br_model* above_model;
++    br_model* below_model;
++    int above_face, below_face;
++    int i;
++
++    if (!gProgram_state.racing) {
++        return;
++    }
++    BrMatrix34RotateY(&grid, BrDegreeToAngle(gProgram_state.initial_yaw));
++    for (i = 0; i < pCount; i++) {
++        // Rows 5 m apart from 10 m ahead, three across, 4 m apart
++        BrVector3Set(&offset, 4.f * (i % 3 - 1) / WORLD_SCALE, 0.f, -(10.f + 5.f * (i / 3)) / WORLD_SCALE);
++        BrMatrix34ApplyV(&p, &offset, &grid);
++        BrVector3Accumulate(&p, &gProgram_state.initial_position);
++        // On the road, the way cars are put on the grid
++        FindBestY(&p, gTrack_actor, 10.f, &above, &below, &above_model, &below_model, &above_face, &below_face);
++        if (above != 30000.f) {
++            p.v[1] = above;
++        } else if (below != -30000.f) {
++            p.v[1] = below;
++        }
++        RocketTestExplosion(&p);
 +    }
 +}
 +

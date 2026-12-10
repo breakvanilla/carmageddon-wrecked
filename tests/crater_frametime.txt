@@ -1,0 +1,63 @@
+# Frame times as rocket craters pile up ahead of the starting grid, 15 at a time, eight times: the longest work after a volley is what the volley cost
+wait 4000
+press Return          # New game
+wait 2000
+press Return          # select driver
+wait 1500
+press Return          # accept name
+wait 3000
+press Return          # race set-up screens, ending on START RACE
+wait 3000
+press Return
+wait 3000
+press Return
+wait 3000
+press Return
+wait_racing 30000
+wait 10000            # the opponents drive off
+frametime
+wait 5000
+frametime             # no craters
+craters 15
+wait 3000
+frametime             # volley 1
+wait 3000
+frametime
+craters 15
+wait 3000
+frametime             # volley 2
+wait 3000
+frametime
+craters 15
+wait 3000
+frametime             # volley 3
+wait 3000
+frametime
+craters 15
+wait 3000
+frametime             # volley 4
+wait 3000
+frametime
+craters 15
+wait 3000
+frametime             # volley 5
+wait 3000
+frametime
+craters 15
+wait 3000
+frametime             # volley 6
+wait 3000
+frametime
+craters 15
+wait 3000
+frametime             # volley 7
+wait 3000
+frametime
+craters 15
+wait 3000
+frametime             # volley 8
+wait 3000
+frametime
+state
+screenshot 01_craters
+quit

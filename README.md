@@ -83,7 +83,7 @@ Developer tools (the test mode, `CARMA_RACE`, `CARMA_TEST_SILENT` and the T musi
 - **HUD and menus:** the 640x480 art is scaled up with sharp square pixels and smoothed edges. `CARMA_HUD_FILTER=xbr` redraws edges as curves; `nearest` gives plain pixels.
 - **Lights:** fires, explosions, sparks, rockets, the Electro-Bastard Ray and police cars light up what is around them. N switches headlights. `CARMA_LIGHTS` sets the strength (0 is off); `CARMA_HEADLIGHTS=on` or `auto` (dark tracks only) starts with headlights on.
 - **HD textures:** `<texture>.png` in `DATA/HIRES` or `wrecked-carmageddon/HIRES` replaces the 8-bit texture. `tools/hires_textures.py` makes them with [Upscayl](https://upscayl.org).
-- **Curved cars:** car bodies and wheels are tessellated into curved surfaces (PN triangles, OpenGL 4.0); crash damage still works. `CARMA_TESSELLATION` sets the level (default 6, 0 is the original).
+- **Curved cars:** car bodies and wheels are tessellated into curved surfaces (PN triangles, OpenGL 4.1); crash damage still works. `CARMA_TESSELLATION` sets the level (default 6, 0 is the original).
 - **Reflections:** car paint reflects the sky, with a sun glint. `CARMA_REFLECTIONS` sets the strength (default 0.35).
 - **Widescreen:** races fill a wide screen with a wider view; HUD, menus and cockpit stay 4:3. `CARMA_WIDESCREEN=0` turns it off.
 - **Sun shadows:** objects within about 70 m cast shadows on the track, replacing the flat car shadows. `CARMA_SHADOWS=0` turns them off.
@@ -161,6 +161,7 @@ In the local game folders `tools/set_keys.py` moves driving to the arrow keys. T
 - `CARMA_RACE=NAME`: start on the first race whose name contains NAME.
 - `CARMA_TEST_SILENT=1`: run the sound code without a sound device.
 - `CARMA_TEST_TIMEOUT`: seconds before the game quits (default 600).
+- `CARMA_TEST_NOVSYNC=1`: no vsync, so `frametime` shows the work in a frame.
 
 The scripts are in `tests/`; each starts with a comment saying what it tests. Commands, one per line, `#` for comments:
 
@@ -176,6 +177,8 @@ The scripts are in `tests/`; each starts with a comment saying what it tests. Co
 | `log TEXT`              | print a line                                                  |
 | `blast_prop`            | rocket explosion at the nearest street furniture              |
 | `blast_car`             | rocket explosion at the player's car                          |
+| `craters COUNT`         | rocket explosions in rows ahead of the starting grid          |
+| `frametime`             | print frame times since the last `frametime`                  |
 | `ignite_car`            | set the player's car on fire for 20 seconds                   |
 | `goto_water`            | drop the player's car into the nearest water                  |
 | `dive_water`            | put the player's car under the nearest water                  |

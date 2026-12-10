@@ -54,6 +54,41 @@ index b8231fe..fe5b34b 100644
 +void BR_PUBLIC_ENTRY GLREND_DrawUnderwater(void);
 +
  #endif
+diff --git a/core/v1db/prepmesh.c b/core/v1db/prepmesh.c
+index dd91a12..6508cd0 100644
+--- a/core/v1db/prepmesh.c
++++ b/core/v1db/prepmesh.c
+@@ -373,6 +373,30 @@ static void Smoothing(br_model *model, br_scalar crease_limit,
+ 	struct prep_vertex **start, struct prep_vertex **end)
+ {
+ 	struct prep_vertex **outer, **inner;
++	br_vector3 sum;
++	br_uint_16 smoothing;
++
++	if(start >= end)
++		return;
++
++	smoothing = model->faces[(*start)->f].smoothing;
++
++	/*
++	 * When every face here has the same smoothing groups each vertex gets the sum of
++	 * all their normals, added in the same order, so it is worked out once
++	 */
++	for(inner = start ; inner < end; inner++)
++		if(model->faces[(*inner)->f].smoothing != smoothing)
++			break;
++
++	if(inner == end && smoothing != 0) {
++		BrVector3Set(&sum, BR_SCALAR(0.0), BR_SCALAR(0.0), BR_SCALAR(0.0));
++		for(inner = start ; inner < end; inner++)
++			BrVector3Accumulate(&sum, &model->faces[(*inner)->f].n);
++		for(outer = start ; outer < end; outer++)
++			BrVector3Accumulate(&(*outer)->n, &sum);
++		return;
++	}
+ 
+ 	for(outer = start ; outer < end; outer++) {
+ 		for(inner = start ; inner < end; inner++) {
 diff --git a/drivers/glrend/CMakeLists.txt b/drivers/glrend/CMakeLists.txt
 index b31f10e..162d70f 100644
 --- a/drivers/glrend/CMakeLists.txt
@@ -1323,7 +1358,7 @@ index 1fec5ca..3ee287b 100644
       * Object query templates.
       * FIXME: These should be stored on the device, but that can't
 diff --git a/drivers/glrend/shader_brender.c b/drivers/glrend/shader_brender.c
-index cf76eac..2ac1e9a 100644
+index cf76eac..d522fe4 100644
 --- a/drivers/glrend/shader_brender.c
 +++ b/drivers/glrend/shader_brender.c
 @@ -3,6 +3,11 @@
@@ -1338,7 +1373,7 @@ index cf76eac..2ac1e9a 100644
  
  static void VIDEOI_GetShaderVariables(HVIDEO hVideo) {
      glGenBuffers(1, &hVideo->brenderProgram.uboScene);
-@@ -24,9 +29,141 @@ static void VIDEOI_GetShaderVariables(HVIDEO hVideo) {
+@@ -24,9 +29,145 @@ static void VIDEOI_GetShaderVariables(HVIDEO hVideo) {
      hVideo->brenderProgram.attributes.aNormal = glGetAttribLocation(hVideo->brenderProgram.program, "aNormal");
      hVideo->brenderProgram.attributes.aColour = glGetAttribLocation(hVideo->brenderProgram.program, "aColour");
      hVideo->brenderProgram.uniforms.main_texture = glGetUniformLocation(hVideo->brenderProgram.program, "main_texture");
@@ -1420,7 +1455,11 @@ index cf76eac..2ac1e9a 100644
 +    int i;
 +
 +    hVideo->tessProgram.program = 0;
-+    if (GLVersion.major < 4 || getenv("CARMA_TESSELLATION") != NULL && atoi(getenv("CARMA_TESSELLATION")) == 0) {
++    if (getenv("CARMA_TESSELLATION") != NULL && atoi(getenv("CARMA_TESSELLATION")) == 0) {
++        return;
++    }
++    if (GLVersion.major < 4) {
++        BrLogPrintf("GLREND: curved surfaces off, they need OpenGL 4.1 and the context is %d.%d\n", GLVersion.major, GLVersion.minor);
 +        return;
 +    }
 +    frag = Frag410();
@@ -1480,7 +1519,7 @@ index cf76eac..2ac1e9a 100644
  br_boolean VIDEOI_CompileBRenderShader(HVIDEO hVideo, const char* vertPath, const char* fragPath) {
      GLuint vert, frag;
  
-@@ -97,6 +234,7 @@ br_boolean VIDEOI_CompileBRenderShader(HVIDEO hVideo, const char* vertPath, cons
+@@ -97,6 +238,7 @@ br_boolean VIDEOI_CompileBRenderShader(HVIDEO hVideo, const char* vertPath, cons
          }
  
          VIDEOI_GetShaderVariables(hVideo);

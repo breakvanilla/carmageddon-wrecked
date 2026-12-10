@@ -553,7 +553,7 @@ index f906b42..05d0ae1 100644
  
  int OS_GetPrefPath(char* dest, char* app) {
 diff --git a/src/harness/platforms/sdl2.c b/src/harness/platforms/sdl2.c
-index c8fe416..f4a90bd 100644
+index c8fe416..8a78389 100644
 --- a/src/harness/platforms/sdl2.c
 +++ b/src/harness/platforms/sdl2.c
 @@ -1,3 +1,5 @@
@@ -570,7 +570,16 @@ index c8fe416..f4a90bd 100644
  
  SDL_COMPILE_TIME_ASSERT(sdl2_platform_requires_SDL2, SDL_MAJOR_VERSION == 2);
  
-@@ -33,7 +36,6 @@ static struct {
+@@ -20,6 +23,8 @@ static SDL_GLContext* gl_context;
+ static int render_width, render_height;
+ 
+ static Uint32 last_frame_time;
++// When the frame being drawn began, for the test mode's frame times
++static Uint64 frame_start;
+ 
+ static void (*gKeyHandler_func)(void);
+ 
+@@ -33,7 +38,6 @@ static struct {
  
  // Callbacks back into original game code
  extern void QuitGame(void);
@@ -578,7 +587,7 @@ index c8fe416..f4a90bd 100644
  
  #ifdef DETHRACE_SDL_DYNAMIC
  #ifdef _WIN32
-@@ -84,7 +86,7 @@ static void calculate_viewport(int window_width, int window_height) {
+@@ -84,7 +88,7 @@ static void calculate_viewport(int window_width, int window_height) {
      float aspect_ratio;
  
      aspect_ratio = (float)window_width / window_height;
@@ -587,7 +596,7 @@ index c8fe416..f4a90bd 100644
  
      vp_width = window_width;
      vp_height = window_height;
-@@ -97,8 +99,20 @@ static void calculate_viewport(int window_width, int window_height) {
+@@ -97,8 +101,20 @@ static void calculate_viewport(int window_width, int window_height) {
      }
      viewport.x = (window_width - vp_width) / 2;
      viewport.y = (window_height - vp_height) / 2;
@@ -610,7 +619,7 @@ index c8fe416..f4a90bd 100644
  }
  
  static int SDL2_Harness_SetWindowPos(void* hWnd, int x, int y, int nWidth, int nHeight) {
-@@ -126,9 +140,38 @@ static int is_only_key_modifier(int modifier_flags, int flag_check) {
+@@ -126,9 +142,38 @@ static int is_only_key_modifier(int modifier_flags, int flag_check) {
      return (modifier_flags & flag_check) && (modifier_flags & (KMOD_CTRL | KMOD_SHIFT | KMOD_ALT | KMOD_GUI)) == (modifier_flags & flag_check);
  }
  
@@ -649,7 +658,7 @@ index c8fe416..f4a90bd 100644
      while (SDL2_PollEvent(&event)) {
          switch (event.type) {
          case SDL_KEYDOWN:
-@@ -165,8 +208,8 @@ static void SDL2_Harness_ProcessWindowMessages(void) {
+@@ -165,8 +210,8 @@ static void SDL2_Harness_ProcessWindowMessages(void) {
              break;
  
          case SDL_WINDOWEVENT:
@@ -660,7 +669,7 @@ index c8fe416..f4a90bd 100644
              }
              break;
  
-@@ -210,10 +253,13 @@ static int SDL2_Harness_GetMousePosition(int* pX, int* pY) {
+@@ -210,10 +255,13 @@ static int SDL2_Harness_GetMousePosition(int* pX, int* pY) {
          // software renderer
          SDL2_RenderWindowToLogical(renderer, *pX, *pY, &lX, &lY);
      } else {
@@ -678,7 +687,7 @@ index c8fe416..f4a90bd 100644
      }
      *pX = (int)lX;
      *pY = (int)lY;
-@@ -257,22 +303,35 @@ static void SDL2_Harness_CreateWindow(const char* title, int width, int height,
+@@ -257,32 +305,58 @@ static void SDL2_Harness_CreateWindow(const char* title, int width, int height,
          window_height = 480;
      }
  
@@ -716,24 +725,45 @@ index c8fe416..f4a90bd 100644
  
          if (window == NULL) {
              LOG_PANIC2("Failed to create window: %s", SDL2_GetError());
-@@ -281,8 +340,16 @@ static void SDL2_Harness_CreateWindow(const char* title, int width, int height,
-         SDL2_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
-         SDL2_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
-         SDL2_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1);
-+        SDL2_GL_SetAttribute(SDL_GL_MULTISAMPLEBUFFERS, 1);
-+        SDL2_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES, 4);
-         gl_context = SDL2_GL_CreateContext(window);
+         }
  
-+        if (gl_context == NULL) {
-+            LOG_WARN2("Failed to create OpenGL context with antialiasing: %s. Trying without...", SDL2_GetError());
-+            SDL2_GL_SetAttribute(SDL_GL_MULTISAMPLEBUFFERS, 0);
-+            SDL2_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES, 0);
-+            gl_context = SDL2_GL_CreateContext(window);
+-        SDL2_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+-        SDL2_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
+-        SDL2_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1);
+-        gl_context = SDL2_GL_CreateContext(window);
+-
++        // The newest core profile the driver gives, as some drivers give exactly the version asked for: curved cars,
++        // shadows and water need OpenGL 4.1. Each version is tried with 4x antialiasing, then without.
++        {
++            static const int versions[][2] = { { 4, 6 }, { 4, 5 }, { 4, 3 }, { 4, 1 }, { 3, 1 } };
++            static const int samples[] = { 4, 0 };
++            int v, s;
++
++            SDL2_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
++            for (s = 0; gl_context == NULL && s < 2; s++) {
++                SDL2_GL_SetAttribute(SDL_GL_MULTISAMPLEBUFFERS, samples[s] > 0);
++                SDL2_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES, samples[s]);
++                for (v = 0; gl_context == NULL && v < (int)(sizeof(versions) / sizeof(versions[0])); v++) {
++                    SDL2_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, versions[v][0]);
++                    SDL2_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, versions[v][1]);
++                    gl_context = SDL2_GL_CreateContext(window);
++                }
++            }
 +        }
          if (gl_context == NULL) {
              LOG_WARN2("Failed to create OpenGL core profile: %s. Trying OpenGLES...", SDL2_GetError());
              SDL2_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
-@@ -329,6 +396,33 @@ static void SDL2_Harness_CreateWindow(const char* title, int width, int height,
+@@ -293,7 +367,8 @@ static void SDL2_Harness_CreateWindow(const char* title, int width, int height,
+         if (gl_context == NULL) {
+             LOG_PANIC2("Failed to create OpenGL context: %s", SDL2_GetError());
+         }
+-        SDL2_GL_SetSwapInterval(1);
++        // CARMA_TEST_NOVSYNC=1 lets a test run as fast as it can, to measure frame times
++        SDL2_GL_SetSwapInterval(TestMode_Active() && getenv("CARMA_TEST_NOVSYNC") != NULL ? 0 : 1);
+ 
+     } else {
+         window = SDL2_CreateWindow(title,
+@@ -329,6 +404,33 @@ static void SDL2_Harness_CreateWindow(const char* title, int width, int height,
      viewport.y = 0;
      viewport.scale_x = 1;
      viewport.scale_y = 1;
@@ -767,7 +797,7 @@ index c8fe416..f4a90bd 100644
  }
  
  static void SDL2_Harness_Swap(br_pixelmap* back_buffer) {
-@@ -340,7 +434,11 @@ static void SDL2_Harness_Swap(br_pixelmap* back_buffer) {
+@@ -340,7 +442,11 @@ static void SDL2_Harness_Swap(br_pixelmap* back_buffer) {
      SDL2_Harness_ProcessWindowMessages();
  
      if (gl_context != NULL) {
@@ -779,11 +809,36 @@ index c8fe416..f4a90bd 100644
      } else {
          src_pixels = back_buffer->pixels;
  
+@@ -357,9 +463,15 @@ static void SDL2_Harness_Swap(br_pixelmap* back_buffer) {
+         last_screen_src = back_buffer;
+     }
+ 
++    if (TestMode_Active() && frame_start != 0) {
++        TestMode_EndFrame((double)(SDL2_GetPerformanceCounter() - frame_start) * 1000.0 / (double)SDL2_GetPerformanceFrequency());
++    }
+     if (harness_game_config.fps != 0) {
+         limit_fps();
+     }
++    if (TestMode_Active()) {
++        frame_start = SDL2_GetPerformanceCounter();
++    }
+ }
+ 
+ static void SDL2_Harness_PaletteChanged(br_colour entries[256]) {
 diff --git a/src/harness/platforms/sdl2_syms.h b/src/harness/platforms/sdl2_syms.h
-index 1b05610..984d240 100644
+index 1b05610..126dd3f 100644
 --- a/src/harness/platforms/sdl2_syms.h
 +++ b/src/harness/platforms/sdl2_syms.h
-@@ -35,11 +35,15 @@
+@@ -8,6 +8,8 @@
+     X(Quit, void, (void))                                                               \
+     X(Delay, void, (Uint32))                                                            \
+     X(GetTicks, Uint32, (void))                                                         \
++    X(GetPerformanceCounter, Uint64, (void))                                            \
++    X(GetPerformanceFrequency, Uint64, (void))                                          \
+     X(GetError, const char*, (void))                                                    \
+     X(PollEvent, int, (SDL_Event*))                                                     \
+     X(ShowSimpleMessageBox, int, (Uint32, const char*, const char*, SDL_Window*))       \
+@@ -35,11 +37,15 @@
      X(GetPixelFormatName, const char*, (Uint32))                                        \
      X(GetScancodeName, const char*, (SDL_Scancode))                                     \
      X(GL_CreateContext, SDL_GLContext, (SDL_Window*))                                   \
@@ -801,10 +856,10 @@ index 1b05610..984d240 100644
  #endif /* sdl2_syms_h */
 diff --git a/src/harness/testmode.c b/src/harness/testmode.c
 new file mode 100644
-index 0000000..770f2e5
+index 0000000..bbce221
 --- /dev/null
 +++ b/src/harness/testmode.c
-@@ -0,0 +1,381 @@
+@@ -0,0 +1,407 @@
 +#ifdef CARMA_DEV
 +
 +// Scripted test mode (--test-script=FILE): hidden window, keys from the script, screenshots, state dumps.
@@ -828,6 +883,7 @@ index 0000000..770f2e5
 +extern void Carma_TestBlastProp(void);
 +extern void Carma_TestBlastCar(void);
 +extern void Carma_TestIgniteCar(void);
++extern void Carma_TestCraters(int pCount);
 +extern void Carma_TestGotoWater(void);
 +extern void Carma_TestDiveWater(void);
 +
@@ -859,6 +915,10 @@ index 0000000..770f2e5
 +    unsigned start_time;
 +    unsigned timeout_ms;
 +    tTest_set_key_cb* set_key;
++    unsigned frames_since;
++    double work_ms;
++    double longest_work_ms;
++    int frames;
 +} gTest;
 +
 +static void TestLog(unsigned now, const char* format, ...) {
@@ -1039,6 +1099,18 @@ index 0000000..770f2e5
 +        } else if (strcmp(l->command, "blast_prop") == 0) {
 +            TestLog(now, "blast_prop");
 +            Carma_TestBlastProp();
++        } else if (strcmp(l->command, "craters") == 0) {
++            TestLog(now, "craters %d", l->number);
++            Carma_TestCraters(l->number);
++        } else if (strcmp(l->command, "frametime") == 0) {
++            // The first frametime only starts the count
++            if (gTest.frames > 0 && gTest.frames_since != 0) {
++                TestLog(now, "frametime %.2f ms a frame, %.2f ms of it work, longest work %.2f ms, over %d frames", (now - gTest.frames_since) / (float)gTest.frames, gTest.work_ms / gTest.frames, gTest.longest_work_ms, gTest.frames);
++            }
++            gTest.frames = 0;
++            gTest.frames_since = now;
++            gTest.work_ms = 0;
++            gTest.longest_work_ms = 0;
 +        } else if (strcmp(l->command, "blast_car") == 0) {
 +            TestLog(now, "blast_car");
 +            Carma_TestBlastCar();
@@ -1063,6 +1135,15 @@ index 0000000..770f2e5
 +    if (gTest.pc >= gTest.count && gTest.screenshot[0] == '\0' && now >= gTest.next_time) {
 +        TestLog(now, "script finished, %d screenshots", gTest.screenshots_taken);
 +        exit(0);
++    }
++}
++
++// Called once per presented frame with the time the frame took before the frame limiter, for the frametime command
++void TestMode_EndFrame(double pWork_ms) {
++    gTest.frames++;
++    gTest.work_ms += pWork_ms;
++    if (pWork_ms > gTest.longest_work_ms) {
++        gTest.longest_work_ms = pWork_ms;
 +    }
 +}
 +
@@ -1188,10 +1269,10 @@ index 0000000..770f2e5
 +#endif
 diff --git a/src/harness/testmode.h b/src/harness/testmode.h
 new file mode 100644
-index 0000000..9fbee16
+index 0000000..2f6474f
 --- /dev/null
 +++ b/src/harness/testmode.h
-@@ -0,0 +1,27 @@
+@@ -0,0 +1,30 @@
 +#ifndef HARNESS_TESTMODE_H
 +#define HARNESS_TESTMODE_H
 +
@@ -1209,12 +1290,15 @@ index 0000000..9fbee16
 +
 +const char* TestMode_ScreenshotPath(void);
 +
++void TestMode_EndFrame(double pWork_ms);
++
 +void TestMode_SaveScreenshot(int pWidth, int pHeight, const unsigned char* pRgba);
 +#else
 +static inline int TestMode_Init(void) { return 0; }
 +static inline int TestMode_Active(void) { return 0; }
 +static inline void TestMode_Tick(unsigned pNow, tTest_set_key_cb* pSet_key) { (void)pNow; (void)pSet_key; }
 +static inline const char* TestMode_ScreenshotPath(void) { return NULL; }
++static inline void TestMode_EndFrame(double pWork_ms) { (void)pWork_ms; }
 +static inline void TestMode_SaveScreenshot(int pWidth, int pHeight, const unsigned char* pRgba) { (void)pWidth; (void)pHeight; (void)pRgba; }
 +#endif
 +
