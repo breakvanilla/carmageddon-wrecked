@@ -1,7 +1,7 @@
 WRECKED CARMAGEDDON
 by breakVanilla (https://breakvanilla.com/mods/wrecked-carmageddon/, youtube.com/@BreakVanilla)
 
-Wrecked Carmageddon runs Carmageddon and the Carmageddon Splat Pack on modern Windows and macOS, with a roof minigun, a rocket launcher, destruction, water and new graphics. It is built on dethrace, an open-source remake of the Carmageddon engine.
+Wrecked Carmageddon runs Carmageddon and the Carmageddon Splat Pack on modern Windows, with a roof minigun, a rocket launcher, destruction, water and new graphics. It is built on dethrace, an open-source remake of the Carmageddon engine.
 
 - A roof minigun (G) and a rocket launcher (F). Rockets leave craters and blow holes in walls.
 - See-through water with waves, reflections and splashes. Cars float, then sink.
@@ -13,11 +13,9 @@ Wrecked Carmageddon runs Carmageddon and the Carmageddon Splat Pack on modern Wi
 
 WHAT YOU NEED
 
-- Your own copy of Carmageddon or the Splat Pack, with its 3dfx files (DATA/PIXELMAP/SMOKE.PIX). Tested with the Max Pack sold on Steam and with its DOS release.
-- Windows 10 or 11 (64-bit), or macOS 11 or later.
+- Your own copy of Carmageddon or the Splat Pack, with its 3dfx files (DATA/PIXELMAP/SMOKE.PIX).
+- Windows 10 or 11 (64-bit).
 - A graphics card with OpenGL 4.1.
-
-On a Mac, copy the game files from a PC, or unpack the GOG installer with innoextract (brew install innoextract).
 
 Music plays from MUSIC/Track02.ogg, Track03.ogg and so on in the game folder. The Steam and GOG releases have them; from a CD, rip its audio tracks to these files.
 
@@ -25,17 +23,10 @@ INSTALL
 
 Each game is a folder with a DATA folder in it; for the Splat Pack, repeat the steps in its folder. In the Steam version these are CARMA and CARSPLAT in steamapps\common\Carmageddon1 (in Steam: right-click the game, Manage, Browse local files).
 
-Windows:
 1. If the game isn't from Steam and is in Program Files, copy its folder elsewhere first, for example C:\Games, or it can't save there.
 2. Copy "Wrecked Carmageddon.exe", SDL2.dll and the wrecked-carmageddon folder into the game folder, next to DATA.
 3. Double-click "Wrecked Carmageddon.exe".
 4. Windows can show "Windows protected your PC". If it does, click "More info", then "Run anyway".
-
-Mac:
-1. Copy "Wrecked Carmageddon.app" and the wrecked-carmageddon folder into the game folder, next to DATA.
-2. Double-click "Wrecked Carmageddon.app".
-3. The first time, macOS says it can't check the app, because the app isn't signed by an Apple developer. If it does, click "Done". Open System Settings, then Privacy & Security, and scroll down. Click "Open Anyway" next to Wrecked Carmageddon, then confirm.
-4. If the game folder is in Downloads, Documents or Desktop, click "Allow" when macOS asks. If the game still can't find its files, move the game folder elsewhere, for example to your home folder.
 
 If the game crashes or doesn't start, send wrecked-carmageddon/dethrace.log with your report at https://github.com/breakvanilla/carmageddon-wrecked/issues.
 
@@ -46,6 +37,8 @@ The game's own keys work as before. The mod adds:
   G               roof minigun: up or away
   F               fire a rocket (hold for a salvo)
   N               headlights on or off
+
+The WRECKED menu shows these keys in the game. Open it from the main menu, before a game or with Esc in a race.
 
 SETTINGS
 
