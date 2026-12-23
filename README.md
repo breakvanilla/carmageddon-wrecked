@@ -1,6 +1,6 @@
 # Wrecked Carmageddon
 
-Wrecked Carmageddon runs Carmageddon and the Carmageddon Splat Pack on modern Windows and macOS, with a roof minigun, a rocket launcher, destruction, water and new graphics. It is built on [dethrace](https://github.com/dethrace-labs/dethrace), an open-source remake of the Carmageddon engine. You need your own copy of the game; this repository has no game files.
+Wrecked Carmageddon runs Carmageddon and the Carmageddon Splat Pack on modern Windows, with a roof minigun, a rocket launcher, destruction, water and new graphics; the last version for macOS is 1.0.2. It is built on [dethrace](https://github.com/dethrace-labs/dethrace), an open-source remake of the Carmageddon engine. You need your own copy of the game; this repository has no game files.
 
 ![A rocket blows a hole in a desert wall](docs/01-rocket-blows-hole-in-desert-wall.gif)
 
@@ -29,7 +29,7 @@ Website: [breakvanilla.com/mods/wrecked-carmageddon](https://breakvanilla.com/mo
 
 ## Install
 
-Download the zip for your system from Releases and follow its `README.txt` ([`tools/mod/README.txt`](tools/mod/README.txt)): everything goes into the game folder, next to `DATA`. Tested with the Steam Max Pack and the DOS release.
+Download the zip from the [latest release](https://github.com/breakvanilla/carmageddon-wrecked/releases/latest) and follow its `README.txt` ([`tools/mod/README.txt`](tools/mod/README.txt)): everything goes into the game folder, next to `DATA`. On a Mac, take the Mac zip from [1.0.2](https://github.com/breakvanilla/carmageddon-wrecked/releases/tag/v1.0.2), the last version for macOS.
 
 ## Repository
 
@@ -79,7 +79,7 @@ Developer tools (the test mode, `CARMA_RACE`, `CARMA_TEST_SILENT` and the T musi
 
 `CARMA_*` settings are environment variables. In the packages, set them in the `[Environment]` section of `wrecked-carmageddon/dethrace.ini`; in the local build, before the command, for example `CARMA_REFLECTIONS=0.6 ./native.command carma`.
 
-- **Resolution:** the 3D scene renders at the screen's full pixel resolution, with 4x antialiasing.
+- **Resolution:** the 3D scene renders at the screen's full pixel resolution.
 - **HUD and menus:** the 640x480 art is scaled up with sharp square pixels and smoothed edges. `CARMA_HUD_FILTER=xbr` redraws edges as curves; `nearest` gives plain pixels.
 - **Lights:** fires, explosions, sparks, rockets, the Electro-Bastard Ray and police cars light up what is around them. N switches headlights. `CARMA_LIGHTS` sets the strength (0 is off); `CARMA_HEADLIGHTS=on` or `auto` (dark tracks only) starts with headlights on.
 - **HD textures:** `<texture>.png` in `DATA/HIRES` or `wrecked-carmageddon/HIRES` replaces the 8-bit texture. `tools/hires_textures.py` makes them with [Upscayl](https://upscayl.org).
