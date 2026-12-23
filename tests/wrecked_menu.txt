@@ -1,0 +1,36 @@
+# The WRECKED row and the menu it opens: before a game, then in a race
+wait 4000
+press Down 3
+wait 500
+screenshot 01_title_menu
+press Return
+wait 1500
+screenshot 02_wrecked_menu
+press Escape
+wait 2500
+press Return          # New game
+wait 2000
+press Return          # select driver
+wait 1500
+press Return          # accept name
+wait 3000
+press Return          # race set-up screens, ending on START RACE
+wait 3000
+press Return
+wait 9000
+press Return
+wait_racing 40000
+wait 1500
+press Escape
+wait 1200
+press Down 4
+wait 500
+screenshot 03_race_menu
+press Return
+wait 1500
+screenshot 04_wrecked_menu_in_race
+press Return          # DONE, back to the race
+wait 2000
+screenshot 05_race
+state
+quit

@@ -1,5 +1,5 @@
 diff --git a/src/DETHRACE/CMakeLists.txt b/src/DETHRACE/CMakeLists.txt
-index f786d05..b41c042 100644
+index f786d05..ad591e6 100644
 --- a/src/DETHRACE/CMakeLists.txt
 +++ b/src/DETHRACE/CMakeLists.txt
 @@ -71,6 +71,11 @@ endif()
@@ -14,7 +14,7 @@ index f786d05..b41c042 100644
  if(DETHRACE_FIX_BUGS)
      target_compile_definitions(dethrace PRIVATE DETHRACE_FIX_BUGS)
  endif()
-@@ -169,6 +174,21 @@ target_sources(dethrace PRIVATE
+@@ -169,6 +174,23 @@ target_sources(dethrace PRIVATE
      common/oppoproc.h
      common/options.c
      common/options.h
@@ -25,6 +25,8 @@ index f786d05..b41c042 100644
 +    common/destruct.h
 +    common/minigun.c
 +    common/minigun.h
++    common/modmenu.c
++    common/modmenu.h
 +    common/modmesh.c
 +    common/modmesh.h
 +    common/rocket.c
@@ -2581,6 +2583,42 @@ index 0000000..0db09e8
 +void DestructDumpState(void);
 +
 +#endif
+diff --git a/src/DETHRACE/common/flicplay.c b/src/DETHRACE/common/flicplay.c
+index f5e40cd..3c7cbe4 100644
+--- a/src/DETHRACE/common/flicplay.c
++++ b/src/DETHRACE/common/flicplay.c
+@@ -8,6 +8,7 @@
+ #include "harness/trace.h"
+ #include "input.h"
+ #include "loading.h"
++#include "modmenu.h"
+ #include "main.h"
+ #include "pd/sys.h"
+ #include "sound.h"
+@@ -731,6 +732,7 @@ void FlicPaletteAllocate(void) {
+ // FUNCTION: CARM95 0x00495b39
+ void AssertFlicPixelmap(tFlic_descriptor_ptr pFlic_info, br_pixelmap* pDest_pixelmap) {
+ 
++    pDest_pixelmap = FlicScreen(pDest_pixelmap); // Wrecked Carmageddon: the WRECKED row and menu (modmenu.c)
+     if (pDest_pixelmap != NULL) {
+         pFlic_info->first_pixel = (tU8*)pDest_pixelmap->pixels
+             + pFlic_info->x_offset
+@@ -1559,6 +1561,7 @@ int PlayFlic(int pIndex, tU32 pSize, tS8* pData_ptr, br_pixelmap* pDest_pixelmap
+         if (new_time - last_frame >= the_flic.frame_period) {
+             last_frame = new_time;
+             finished_playing = PlayNextFlicFrame(&the_flic);
++            ModScreenFrame(&the_flic); // Wrecked Carmageddon
+             DoPerFrame();
+             if (!gDark_mode) {
+                 EnsurePaletteUp();
+@@ -1837,6 +1840,7 @@ void ProcessFlicQueue(tU32 pInterval) {
+     }
+     TurnFlicTransparencyOff();
+     LetFlicFuckWithPalettes();
++    DrawModScreen(); // Wrecked Carmageddon
+ }
+ 
+ // IDA: void __cdecl FlushFlicQueue()
 diff --git a/src/DETHRACE/common/graphics.c b/src/DETHRACE/common/graphics.c
 index 769fbfb..797edc2 100644
 --- a/src/DETHRACE/common/graphics.c
@@ -3022,6 +3060,83 @@ index ef06fb1..cc9e10b 100644
 +extern tU32 gRace_serial; // Wrecked Carmageddon
 +
  #endif
+diff --git a/src/DETHRACE/common/mainmenu.c b/src/DETHRACE/common/mainmenu.c
+index f86a452..f6afec2 100644
+--- a/src/DETHRACE/common/mainmenu.c
++++ b/src/DETHRACE/common/mainmenu.c
+@@ -12,6 +12,7 @@
+ #include "intrface.h"
+ #include "loading.h"
+ #include "loadsave.h"
++#include "modmenu.h"
+ #include "network.h"
+ #include "newgame.h"
+ #include "options.h"
+@@ -345,12 +346,13 @@ int DoMainMenuInterface(tU32 pTime_out, int pContinue_allowed) {
+ 
+     if (pContinue_allowed) {
+         gMain_menu_spec = &interface_spec1;
+-        result = DoInterfaceScreen(&interface_spec1, gFaded_palette | 2, 0);
++        result = DoMenuWithWrecked(&interface_spec1, gFaded_palette | 2, eMod_screen_race_menu); // Wrecked Carmageddon
+         if (result == 7 || result == 0 || result == 1 || result == 2) {
+             FadePaletteDown();
+         } else {
+-            RunFlic(12);
++            ForceRunFlic(12); // Wrecked Carmageddon: at once, while the menu is open
+         }
++        CloseModScreen();
+         switch (result) {
+         case 0:
+             return 0;
+@@ -368,15 +370,18 @@ int DoMainMenuInterface(tU32 pTime_out, int pContinue_allowed) {
+             return 1;
+         case 7:
+             return 7;
++        case WRECKED_CHOICE:
++            return 10;
+         }
+     } else {
+         interface_spec2.time_out = pTime_out;
+-        result = DoInterfaceScreen(&interface_spec2, gFaded_palette, 0);
++        result = DoMenuWithWrecked(&interface_spec2, gFaded_palette, eMod_screen_title_menu); // Wrecked Carmageddon
+         if (result == 4 || result == -1) {
+             FadePaletteDown();
+         } else {
+-            RunFlic(32);
++            ForceRunFlic(32); // Wrecked Carmageddon: at once, while the menu is open
+         }
++        CloseModScreen();
+         switch (result) {
+         case -1:
+             return -1;
+@@ -390,6 +395,8 @@ int DoMainMenuInterface(tU32 pTime_out, int pContinue_allowed) {
+             return 3;
+         case 4:
+             return 7;
++        case WRECKED_CHOICE:
++            return 10;
+         }
+     }
+     return -1;
+@@ -428,6 +435,8 @@ tMM_result GetMainMenuOption(tU32 pTime_out, int pContinue_allowed) {
+                 return eMM_recover;
+             case 9:
+                 return eMM_abort_race;
++            case 10:
++                return eMM_wrecked;
+             default:
+                 return eMM_continue;
+             }
+@@ -639,6 +648,9 @@ tMM_result DoMainMenu(tU32 pTime_out, int pSave_allowed, int pContinue_allowed)
+         DoOptions();
+         FreeSoundOptionsData();
+         break;
++    case eMM_wrecked:
++        DoWreckedMenu();
++        break;
+     case eMM_abort_race:
+         gAbandon_game = 1;
+         break;
 diff --git a/src/DETHRACE/common/minigun.c b/src/DETHRACE/common/minigun.c
 new file mode 100644
 index 0000000..d6bd738
@@ -4108,6 +4223,509 @@ index 0000000..0f9432f
 +
 +// After damaging pVictim: records the culprit and pays the player's wasted bonus; returns 1 if this wrecked the car
 +int WeaponCarHit(tCar_spec* pVictim, tCar_spec* pCulprit, int pWas_knackered);
++
++#endif
+diff --git a/src/DETHRACE/common/modmenu.c b/src/DETHRACE/common/modmenu.c
+new file mode 100644
+index 0000000..eed058b
+--- /dev/null
++++ b/src/DETHRACE/common/modmenu.c
+@@ -0,0 +1,458 @@
++#include "modmenu.h"
++#include "brender.h"
++#include "displays.h"
++#include "flicplay.h"
++#include "globvars.h"
++#include "globvrpb.h"
++#include "graphics.h"
++#include "intrface.h"
++#include "macros.h"
++#include <string.h>
++
++// The main menu's rows are painted into its flics. The flics play on a screen of their own, and its rows are copied
++// closer together onto the back screen, which makes room for WRECKED under OPTIONS. All of it is 320x200 in 256 colours.
++
++#define SCREEN_WIDTH 320
++#define SCREEN_HEIGHT 200
++#define FLIC_SCREEN_HEIGHT 228 // with the WRECKED row
++#define BUTTON_WIDTH 30
++#define BUTTON_HEIGHT 11
++#define ROW_HEIGHT 8
++#define ROW_GLASS 38    // from a button to the lines on the glass beside it
++#define TEXT_LEFT 118   // the words of every row are between these
++#define TEXT_RIGHT 258
++#define TEXT_CENTRE 187
++#define STRIPE_PERIOD 3 // the lines on the glass
++#define MAX_ROWS 8
++#define WRECKED_ROW_Y 208 // where its flics play, below the menu
++
++#define FLIC_RACE_MENU_STILL 10
++#define FLIC_RACE_MENU_COME 11
++#define FLIC_RACE_MENU_AWAY 12
++#define FLIC_TITLE_MENU_STILL 30
++#define FLIC_TITLE_MENU_COME 31
++#define FLIC_TITLE_MENU_AWAY 32
++#define FLIC_DETAIL_COME 160
++#define FLIC_DETAIL_AWAY 161
++
++#define LETTER_HEIGHT 8
++#define LETTER_WIDTHS 23 // of all seven
++#define LETTER_GAP 3
++#define TITLE_GAP 4
++#define TITLE_CENTRE 203
++#define TITLE_Y 173
++
++#define WRECKED_MENU_KEY_X 49
++#define WRECKED_MENU_ACTION_X 66
++#define WRECKED_MENU_TOP 37
++#define WRECKED_MENU_PITCH 13
++
++typedef struct tMenu_layout {
++    int count;
++    int y[MAX_ROWS]; // in the flics
++    int options;     // the row above WRECKED
++    int new_y;       // of the first row, and the distance between rows
++    int new_pitch;
++} tMenu_layout;
++
++typedef struct tGlass_edge {
++    int y;
++    int button; // left end of the button
++    int right;  // right end of the lines on the glass
++} tGlass_edge;
++
++typedef struct tLetter {
++    int width;
++    tU8 rows[LETTER_HEIGHT]; // the highest of its width bits is the left pixel
++} tLetter;
++
++typedef struct tWrecked_menu_row {
++    char* key;
++    char* action;
++} tWrecked_menu_row;
++
++static const tMenu_layout gMenus[] = {
++    [eMod_screen_race_menu] = { 8, { 37, 54, 71, 88, 105, 122, 139, 156 }, 3, 36, 15 },
++    [eMod_screen_title_menu] = { 5, { 51, 74, 96, 119, 142 }, 2, 49, 19 },
++};
++
++// Both menus have the same curved glass
++static const tGlass_edge gGlass_edges[] = {
++    { 37, 64, 263 },
++    { 51, 58, 272 },
++    { 54, 59, 273 },
++    { 71, 55, 281 },
++    { 74, 53, 281 },
++    { 88, 52, 282 },
++    { 96, 51, 284 },
++    { 105, 53, 284 },
++    { 119, 52, 284 },
++    { 122, 54, 281 },
++    { 139, 58, 277 },
++    { 142, 58, 278 },
++    { 156, 64, 270 },
++};
++
++static const tLetter gWrecked[] = {
++    { 5, { 0x15, 0x15, 0x15, 0x15, 0x15, 0x15, 0x15, 0x1f } }, // W
++    { 3, { 6, 5, 5, 5, 6, 5, 5, 5 } },                         // R
++    { 3, { 7, 4, 4, 6, 4, 4, 4, 7 } },                         // E
++    { 3, { 7, 4, 4, 4, 4, 4, 4, 7 } },                         // C
++    { 3, { 5, 5, 5, 6, 6, 5, 5, 5 } },                         // K
++    { 3, { 7, 4, 4, 6, 4, 4, 4, 7 } },                         // E
++    { 3, { 6, 5, 5, 5, 5, 5, 5, 6 } },                         // D
++};
++
++static const tWrecked_menu_row gWrecked_menu_rows[] = {
++    { "G", "RAISE OR STOW THE MINIGUN" },
++    { "F", "FIRE A ROCKET, HOLD FOR MORE" },
++    { "N", "SWITCH THE HEADLIGHTS ON OR OFF" },
++};
++
++static br_pixelmap* gFlic_screen; // where flics play; NULL when no screen of ours is open
++static tMod_screen gMod_screen;
++static int gSettled; // the flic shows the screen flat, not turning in or away
++static int (*gMenu_done)(int, int, int, int, int);
++
++static tU8* Pixel(br_pixelmap* pMap, int pX, int pY) {
++
++    return (tU8*)pMap->pixels + pY * pMap->row_bytes + pX;
++}
++
++static int Brightness(tU8 pColour) {
++    br_colour colour;
++
++    colour = ((br_colour*)gCurrent_palette->pixels)[pColour];
++    return BR_RED(colour) + BR_GRN(colour) + BR_BLU(colour);
++}
++
++static void GlassEdge(int pY, int* pButton, int* pRight) {
++    const tGlass_edge* a;
++    const tGlass_edge* b;
++    int i;
++
++    for (i = 1; i < COUNT_OF(gGlass_edges) - 1 && gGlass_edges[i].y < pY; i++) {
++    }
++    a = &gGlass_edges[i - 1];
++    b = &gGlass_edges[i];
++    *pButton = a->button + (b->button - a->button) * (pY - a->y) / (b->y - a->y);
++    *pRight = a->right + (b->right - a->right) * (pY - a->y) / (b->y - a->y);
++}
++
++static void DrawWrecked(int pCentre, int pY, int pGap, const tU8* pColours) {
++    int x;
++    int n;
++    int i;
++    int j;
++
++    x = pCentre - (LETTER_WIDTHS + (COUNT_OF(gWrecked) - 1) * pGap) / 2;
++    for (n = 0; n < COUNT_OF(gWrecked); n++) {
++        for (i = 0; i < LETTER_HEIGHT; i++) {
++            for (j = 0; j < gWrecked[n].width; j++) {
++                if (gWrecked[n].rows[i] >> (gWrecked[n].width - 1 - j) & 1) {
++                    *Pixel(gBack_screen, x + j, pY + i) = pColours[i];
++                }
++            }
++        }
++        x += gWrecked[n].width + pGap;
++    }
++}
++
++// Bare metal and glass where a row was, copied from just above and below it
++static void EraseRow(int pY) {
++    int button;
++    int right;
++    int from;
++    int rows;
++    int i;
++
++    GlassEdge(pY, &button, &right);
++    for (i = 0; i < BUTTON_HEIGHT; i++) {
++        from = i < 6 ? pY - 2 - i : pY + BUTTON_HEIGHT - 2 + (BUTTON_HEIGHT - i);
++        memcpy(Pixel(gBack_screen, button - 1, pY - 1 + i), Pixel(gFlic_screen, button - 1, from), BUTTON_WIDTH);
++    }
++    // Towards the middle, where the glass is wider; at the bottom also the tail of the Q
++    from = pY < SCREEN_HEIGHT / 2 ? pY + 3 * STRIPE_PERIOD : pY - 3 * STRIPE_PERIOD;
++    rows = pY < SCREEN_HEIGHT / 2 ? ROW_HEIGHT : ROW_HEIGHT + 1;
++    BrPixelmapRectangleCopy(gBack_screen, button + ROW_GLASS, pY, gFlic_screen, button + ROW_GLASS, from,
++        right + 2 - button - ROW_GLASS, rows);
++}
++
++// pEdge_y is where the source row lies on the curved glass
++static void DrawRow(int pY, int pSource_y, int pEdge_y) {
++    tU8* from;
++    tU8* to;
++    int button;
++    int right;
++    int old_button;
++    int old_right;
++    int i;
++    int x;
++
++    GlassEdge(pY, &button, &right);
++    GlassEdge(pEdge_y, &old_button, &old_right);
++    BrPixelmapRectangleCopy(gBack_screen, button - 1, pY - 1, gFlic_screen, old_button - 1, pSource_y - 1, BUTTON_WIDTH, BUTTON_HEIGHT);
++    for (i = 0; i < ROW_HEIGHT; i++) {
++        from = Pixel(gFlic_screen, 0, pSource_y + i);
++        to = Pixel(gBack_screen, 0, pY + i);
++        for (x = button + ROW_GLASS; x < TEXT_LEFT; x++) {
++            to[x] = from[MIN(x - button + old_button, TEXT_LEFT - 1)];
++        }
++        memcpy(to + TEXT_LEFT, from + TEXT_LEFT, TEXT_RIGHT - TEXT_LEFT + 1);
++        for (x = TEXT_RIGHT + 1; x < right + 2; x++) {
++            to[x] = from[MAX(x - right + old_right, TEXT_RIGHT + 1)];
++        }
++    }
++    // The tail of the Q
++    from = Pixel(gFlic_screen, 0, pSource_y + ROW_HEIGHT);
++    to = Pixel(gBack_screen, 0, pY + ROW_HEIGHT);
++    for (x = TEXT_LEFT; x <= TEXT_RIGHT; x++) {
++        if (Brightness(from[x]) > 240) {
++            to[x] = from[x];
++        }
++    }
++}
++
++// Puts WRECKED in place of OPTIONS, in its colour of the moment
++static void NameWreckedRow(int pY) {
++    tU8 colours[LETTER_HEIGHT];
++    tU8 text;
++    tU8 dark;
++    tU8* row;
++    int i;
++    int x;
++
++    row = Pixel(gBack_screen, 0, pY + ROW_HEIGHT / 2);
++    text = row[TEXT_LEFT];
++    dark = row[TEXT_LEFT];
++    for (x = TEXT_LEFT; x <= TEXT_RIGHT; x++) {
++        if (Brightness(row[x]) > Brightness(text)) {
++            text = row[x];
++        }
++        if (Brightness(row[x]) < Brightness(dark)) {
++            dark = row[x];
++        }
++    }
++    memset(colours, text, sizeof(colours));
++    for (i = 0; i < ROW_HEIGHT; i++) {
++        row = Pixel(gBack_screen, 0, pY + i);
++        memset(row + TEXT_LEFT, row[TEXT_LEFT - 1], TEXT_RIGHT - TEXT_LEFT + 1);
++    }
++    BrPixelmapRectangleFill(gBack_screen, TEXT_CENTRE - 24, pY, 49, ROW_HEIGHT, dark);
++    DrawWrecked(TEXT_CENTRE, pY, LETTER_GAP, colours);
++}
++
++static void DrawMenu(const tMenu_layout* pMenu) {
++    int y;
++    int i;
++
++    for (i = 0; i < pMenu->count; i++) {
++        EraseRow(pMenu->y[i]);
++    }
++    y = pMenu->new_y;
++    for (i = 0; i < pMenu->count; i++) {
++        DrawRow(y, pMenu->y[i], pMenu->y[i]);
++        y += pMenu->new_pitch;
++        if (i == pMenu->options) {
++            DrawRow(y, WRECKED_ROW_Y, pMenu->y[i]);
++            NameWreckedRow(y);
++            y += pMenu->new_pitch;
++        }
++    }
++}
++
++// DETAIL LEVEL without its settings and CANCEL, and with its plaque widened over CANCEL
++static void DrawWreckedMenu(void) {
++    tU8 colours[LETTER_HEIGHT];
++    int i;
++    int y;
++
++    BrPixelmapRectangleFill(gBack_screen, 46, 35, 241, 124, *Pixel(gFlic_screen, 47, 36));
++    for (y = 163; y <= 190; y++) {
++        memset(Pixel(gBack_screen, 130, y), *Pixel(gFlic_screen, 130, y), 149);
++    }
++    BrPixelmapRectangleCopy(gBack_screen, 279, 163, gFlic_screen, 200, 163, 15, 28);
++    for (i = 0; i < LETTER_HEIGHT; i++) {
++        colours[i] = *Pixel(gFlic_screen, 133, TITLE_Y + i);
++        memset(Pixel(gBack_screen, TITLE_CENTRE - 27, TITLE_Y + i), *Pixel(gFlic_screen, 132, TITLE_Y + i), 55);
++    }
++    DrawWrecked(TITLE_CENTRE, TITLE_Y, TITLE_GAP, colours);
++    for (i = 0; i < COUNT_OF(gWrecked_menu_rows); i++) {
++        y = WRECKED_MENU_TOP + i * WRECKED_MENU_PITCH;
++        TransDRPixelmapText(gBack_screen, WRECKED_MENU_KEY_X, y, &gFonts[kFont_GRYLIT], gWrecked_menu_rows[i].key, SCREEN_WIDTH);
++        TransDRPixelmapText(gBack_screen, WRECKED_MENU_ACTION_X, y, &gFonts[kFont_GRNLIT], gWrecked_menu_rows[i].action, SCREEN_WIDTH);
++    }
++    if (gNet_mode != eNet_mode_none) {
++        y = WRECKED_MENU_TOP + (COUNT_OF(gWrecked_menu_rows) + 1) * WRECKED_MENU_PITCH;
++        TransDRPixelmapText(gBack_screen, WRECKED_MENU_KEY_X, y, &gFonts[kFont_GRYLIT], "THE MINIGUN AND ROCKETS ARE OFF IN NETWORK GAMES", SCREEN_WIDTH);
++    }
++}
++
++static void OpenModScreen(tMod_screen pScreen) {
++
++    gFlic_screen = BrPixelmapAllocate(BR_PMT_INDEX_8, SCREEN_WIDTH, FLIC_SCREEN_HEIGHT, NULL, BR_PMAF_NORMAL);
++    BrPixelmapFill(gFlic_screen, 0);
++    BrPixelmapRectangleCopy(gFlic_screen, 0, 0, gBack_screen, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
++    gMod_screen = pScreen;
++    gSettled = 0;
++}
++
++void CloseModScreen(void) {
++
++    BrPixelmapFree(gFlic_screen);
++    gFlic_screen = NULL;
++}
++
++br_pixelmap* FlicScreen(br_pixelmap* pScreen) {
++
++    return gFlic_screen != NULL && pScreen == gBack_screen ? gFlic_screen : pScreen;
++}
++
++void DrawModScreen(void) {
++
++    if (gFlic_screen == NULL) {
++        return;
++    }
++    BrPixelmapRectangleCopy(gBack_screen, 0, 0, gFlic_screen, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
++    if (!gSettled) {
++        return;
++    }
++    if (gMod_screen == eMod_screen_wrecked_menu) {
++        DrawWreckedMenu();
++    } else {
++        DrawMenu(&gMenus[gMod_screen]);
++    }
++}
++
++void ModScreenFrame(tFlic_descriptor* pFlic) {
++    const tMenu_layout* menu;
++
++    if (gFlic_screen == NULL) {
++        return;
++    }
++    switch (pFlic->the_index) {
++    case FLIC_RACE_MENU_STILL:
++    case FLIC_RACE_MENU_COME:
++    case FLIC_TITLE_MENU_STILL:
++    case FLIC_TITLE_MENU_COME:
++    case FLIC_DETAIL_COME:
++        gSettled = pFlic->frames_left == 0;
++        break;
++    case FLIC_RACE_MENU_AWAY:
++    case FLIC_TITLE_MENU_AWAY:
++    case FLIC_DETAIL_AWAY:
++        gSettled = pFlic->current_frame == 1;
++        break;
++    default: // buttons, and the closing flic of the screen before
++        DrawModScreen();
++        return;
++    }
++    // The half-turned panel shows the rows painted in its flic: the frame before it stays instead
++    if (!gSettled && pFlic->current_frame == 2) {
++        return;
++    }
++    if (gSettled && gMod_screen != eMod_screen_wrecked_menu) {
++        menu = &gMenus[gMod_screen];
++        BrPixelmapRectangleCopy(gFlic_screen, 0, WRECKED_ROW_Y - 1, gFlic_screen, 0, menu->y[menu->options] - 1, SCREEN_WIDTH, BUTTON_HEIGHT);
++    }
++    DrawModScreen();
++}
++
++// Copies a table of the menu's flics with a row for WRECKED, which has the flics of OPTIONS
++static void AddWreckedRow(tFlicette* pTo, const tFlicette* pFrom, const tMenu_layout* pMenu) {
++    int i;
++
++    for (i = 0; i < pMenu->count; i++) {
++        pTo[i <= pMenu->options ? i : i + 1] = pFrom[i];
++    }
++    pTo[pMenu->options + 1] = pFrom[pMenu->options];
++    pTo[pMenu->options + 1].y[0] += WRECKED_ROW_Y - pMenu->y[pMenu->options];
++}
++
++static int MenuDone(int pCurrent_choice, int pCurrent_mode, int pGo_ahead, int pEscaped, int pTimed_out) {
++    int wrecked;
++
++    wrecked = gMenus[gMod_screen].options + 1;
++    if (pCurrent_choice == wrecked) {
++        pCurrent_choice = WRECKED_CHOICE;
++    } else if (pCurrent_choice > wrecked) {
++        pCurrent_choice--;
++    }
++    return gMenu_done(pCurrent_choice, pCurrent_mode, pGo_ahead, pEscaped, pTimed_out);
++}
++
++int DoMenuWithWrecked(const tInterface_spec* pSpec, int pOptions, tMod_screen pScreen) {
++    static tInterface_spec spec;
++    static tFlicette flicker_on[MAX_ROWS + 1];
++    static tFlicette flicker_off[MAX_ROWS + 1];
++    static tFlicette push[MAX_ROWS + 1];
++    static tMouse_area mouse_areas[MAX_ROWS + 1];
++    const tMenu_layout* menu;
++    int right;
++    int i;
++
++    menu = &gMenus[pScreen];
++    spec = *pSpec;
++    AddWreckedRow(flicker_on, pSpec->flicker_on_flics, menu);
++    AddWreckedRow(flicker_off, pSpec->flicker_off_flics, menu);
++    AddWreckedRow(push, pSpec->pushed_flics, menu);
++    for (i = 0; i <= menu->count; i++) {
++        mouse_areas[i] = pSpec->mouse_areas[0];
++        mouse_areas[i].top[0] = menu->new_y + i * menu->new_pitch;
++        mouse_areas[i].bottom[0] = mouse_areas[i].top[0] + BUTTON_HEIGHT - 1;
++        GlassEdge(mouse_areas[i].top[0], &mouse_areas[i].left[0], &right);
++        mouse_areas[i].new_choice = i;
++    }
++    spec.flicker_on_flics = flicker_on;
++    spec.flicker_off_flics = flicker_off;
++    spec.pushed_flics = push;
++    spec.number_of_button_flics = menu->count + 1;
++    spec.mouse_areas = mouse_areas;
++    spec.number_of_mouse_areas = menu->count + 1;
++    spec.move_up_max[0]++;
++    spec.move_down_max[0]++;
++    if (spec.escape_code > menu->options) {
++        spec.escape_code++;
++    }
++    gMenu_done = pSpec->done_proc;
++    spec.done_proc = MenuDone;
++
++    OpenModScreen(pScreen);
++    return DoInterfaceScreen(&spec, pOptions, 0);
++}
++
++void DoWreckedMenu(void) {
++    static tFlicette flicker_on[1] = { { 43, { 45, 90 }, { 166, 398 } } };
++    static tFlicette flicker_off[1] = { { 42, { 45, 90 }, { 166, 398 } } };
++    static tFlicette push[1] = { { 154, { 45, 90 }, { 166, 398 } } };
++    static tMouse_area mouse_areas[1] = {
++        { { 45, 90 }, { 165, 396 }, { 107, 214 }, { 185, 444 }, 0, 0, 0, NULL }
++    };
++    static tInterface_spec interface_spec = {
++        .first_opening_flic = FLIC_DETAIL_COME,
++        .move_left_new_mode = { -1, -1 },
++        .move_right_new_mode = { -1, -1 },
++        .move_up_new_mode = { -1, -1 },
++        .move_down_new_mode = { -1, -1 },
++        .go_ahead_allowed = { 1, 1 },
++        .escape_allowed = { 1, 1 },
++        .dont_save_or_load = 1,
++        .number_of_button_flics = COUNT_OF(flicker_on),
++        .flicker_on_flics = flicker_on,
++        .flicker_off_flics = flicker_off,
++        .pushed_flics = push,
++        .number_of_mouse_areas = COUNT_OF(mouse_areas),
++        .mouse_areas = mouse_areas,
++    };
++
++    OpenModScreen(eMod_screen_wrecked_menu);
++    DoInterfaceScreen(&interface_spec, 0, 0);
++    if (gProgram_state.racing) {
++        FadePaletteDown();
++    } else {
++        ForceRunFlic(FLIC_DETAIL_AWAY);
++    }
++    CloseModScreen();
++    DisposeFont(kFont_GRYLIT);
++    DisposeFont(kFont_GRNLIT);
++}
+diff --git a/src/DETHRACE/common/modmenu.h b/src/DETHRACE/common/modmenu.h
+new file mode 100644
+index 0000000..5d5f3fc
+--- /dev/null
++++ b/src/DETHRACE/common/modmenu.h
+@@ -0,0 +1,33 @@
++#ifndef _MODMENU_H_
++#define _MODMENU_H_
++
++// The WRECKED row in the main menu, and the menu with the mod's keys that it opens
++
++#include "dr_types.h"
++
++#define WRECKED_CHOICE 100
++
++typedef enum tMod_screen {
++    eMod_screen_race_menu,  // with CONTINUE
++    eMod_screen_title_menu, // with NEW GAME
++    eMod_screen_wrecked_menu
++} tMod_screen;
++
++// Runs a main menu with the WRECKED row added and leaves it open for its closing flic. Returns WRECKED_CHOICE or what
++// the menu itself returns.
++int DoMenuWithWrecked(const tInterface_spec* pSpec, int pOptions, tMod_screen pScreen);
++
++void CloseModScreen(void);
++
++void DoWreckedMenu(void);
++
++// Flics for the back screen play on a screen of their own while one of the menus in tMod_screen is open
++br_pixelmap* FlicScreen(br_pixelmap* pScreen);
++
++// After each frame of a flic that runs on its own
++void ModScreenFrame(tFlic_descriptor* pFlic);
++
++// After the frames of the queued flics
++void DrawModScreen(void);
 +
 +#endif
 diff --git a/src/DETHRACE/common/modmesh.c b/src/DETHRACE/common/modmesh.c
@@ -8027,6 +8645,20 @@ index 0000000..5d46322
 +void WaterDumpState(void);
 +
 +#endif
+diff --git a/src/DETHRACE/dr_types.h b/src/DETHRACE/dr_types.h
+index 5924ddc..f732fe6 100644
+--- a/src/DETHRACE/dr_types.h
++++ b/src/DETHRACE/dr_types.h
+@@ -318,7 +318,8 @@ typedef enum tMM_result {
+     eMM_quit = 8,
+     eMM_timeout = 9,
+     eMM_recover = 10,
+-    eMM_abort_race = 11
++    eMM_abort_race = 11,
++    eMM_wrecked = 12 // Wrecked Carmageddon
+ } tMM_result;
+ 
+ typedef enum tSO_result {
 diff --git a/src/DETHRACE/pc-all/allsys.c b/src/DETHRACE/pc-all/allsys.c
 index 9085479..e82ffe3 100644
 --- a/src/DETHRACE/pc-all/allsys.c

@@ -119,6 +119,12 @@ Developer tools (the test mode, `CARMA_RACE`, `CARMA_TEST_SILENT` and the T musi
 - Rockets blow holes about 4 m across in walls; the chunks fly out and lie as rubble for up to 30 seconds.
 - Props within about 4.5 m of a blast break into pieces.
 
+**WRECKED menu** (`modmenu.c`):
+
+- The menu lists the mod's keys. It opens from the WRECKED row, under OPTIONS in the game's main menu: before a game, or with Esc in a race. The mouse, arrow keys, Enter and Esc work as in the game's own menus. In a network game it also says that the minigun and rockets are off.
+- The main menu's rows are painted into its animations, so the mod plays those off screen and copies the rows closer together to make room. The art comes from the player's own game files; the letters of WRECKED are the mod's own.
+- The WRECKED menu's keys are in the `gWrecked_menu_rows` table.
+
 **Fixes to dethrace** (`dethrace-game.patch`):
 
 - The Electro-Bastard Ray's lightning is drawn in OpenGL mode.
